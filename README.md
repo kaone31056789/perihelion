@@ -4,6 +4,15 @@ An interactive 3D solar system in the browser.
 
 **Live site: [perihelion.kaone.in](https://perihelion.kaone.in)**
 
+![The whole solar system, seen from the start of the site](docs/screenshots/overview.webp)
+
+| | |
+|---|---|
+| ![The Sun with a solar flare](docs/screenshots/sun.webp) | ![Earth with the Moon and Jupiter behind](docs/screenshots/earth.webp) |
+| ![Saturn and its rings](docs/screenshots/saturn.webp) | ![The black hole bending light around itself](docs/screenshots/black-hole.webp) |
+
+![A star falling into the black hole](docs/screenshots/star.webp)
+
 ## What you can do
 
 - Scroll from the Sun out to Pluto, visit moons, and click anything to see it up close.
