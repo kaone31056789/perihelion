@@ -1,0 +1,43 @@
+# Perihelion
+
+An interactive 3D solar system in the browser.
+
+**Live site: [perihelion.kaone.in](https://perihelion.kaone.in)**
+
+## What you can do
+
+- Scroll from the Sun out to Pluto, visit moons, and click anything to see it up close.
+- Run the planets forwards or backwards in time under simulated gravity, including the correction from relativity.
+- Switch the ray-traced lighting on or off, or compare the two side by side.
+- Watch films: the two Voyagers, Hubble's journey and a solar storm hitting Earth's magnetic field.
+- See comets by year, satellites around Earth, and Einstein's "blanket" picture of gravity.
+- Fly to a black hole that bends light, feed it a star, and travel back through the Milky Way.
+
+The site needs a browser with WebGL 2. Distances are squeezed and some sizes exaggerated so everything fits on screen. The ray tracing is done in the site's own shaders; it is not NVIDIA RTX or DLSS.
+
+## Run it
+
+Needs a current version of Node.js.
+
+```bash
+npm ci
+npm run dev     # local development server
+npm test        # physics tests
+npm run build   # production build in dist/
+```
+
+Built with [three.js](https://threejs.org), [GSAP](https://gsap.com), [Lenis](https://lenis.dev) and [Vite](https://vite.dev).
+
+Every push to `main` is built and published automatically by AWS Amplify.
+
+## Credits
+
+- Planet maps: [Solar System Scope](https://www.solarsystemscope.com/textures/), from NASA data, colour-adjusted, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+- Orbits: NASA JPL and CelesTrak.
+- Moon maps: NASA/JPL-Caltech. Ground no spacecraft has seen is filled in.
+- Pluto: NASA/JHUAPL/SwRI.
+- Sky: ESO/S. Brunier, with nebulae photographed by ESA/Hubble and enlarged.
+- Voyager paths and photos: NASA/JPL.
+- The Milky Way seen from outside is an artist's impression, as are Ceres and the smallest moons.
+
+Made by Parikshit.
