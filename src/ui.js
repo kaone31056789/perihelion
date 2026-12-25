@@ -36,7 +36,7 @@ export function createCard(world, state, calm, films, me) {
     gsap.to(world.focus, { k: 1, duration: calm ? 0 : 1.8, ease: 'power3.inOut', overwrite: true });
     gsap.to(user, { zoom: 1, yaw: m.view?.yaw ?? 0, pitch: m.view?.pitch ?? 0, duration: calm ? 0 : 1.8, ease: 'power3.inOut', overwrite: 'auto' });
     if (m.text) return show(m.name, m.text, m.facts, m.film ? [filmButton('Watch its journey', () => { hide(); films.play(hubbleFilm(world)); })] : []);
-    const size = m.km ? (m.km < 10 ? `${(m.km * 2).toFixed(1)} km` : `${num(m.km * 2)} km`) : 'Not measured', back = m.name !== 'Triton' ? '' : 'It orbits backwards, so Neptune probably captured it.';
+    const size = m.km ? (m.km < 10 ? `${(m.km * 2).toFixed(1)} km` : `${num(m.km * 2)} km`) : 'Not measured', back = { Triton: 'It orbits backwards, so Neptune probably captured it.', Titan: 'Seen in infrared, as Cassini saw it. To your eyes, thick orange haze would hide all of this ground.' }[m.name];
     show(m.name, back || (m.name === 'Moon' ? 'The only other world people have walked on.' : `Moon of ${m.planet.name}`), [['Width', size], [`Distance from ${m.planet.name}`, `${num(m.a)} km`], ['One orbit', m.P < 2 ? `${(m.P * 24).toFixed(1)} hours` : `${m.P < 100 ? m.P.toFixed(1) : num(m.P)} days`], ...(m.year ? [['Discovered', String(m.year)]] : [])]);
   }
   const settle = () => { gsap.to(world.fields, { fieldAmt: 0, airAmt: 0, duration: calm ? 0 : 0.7, ease: 'power2.out', overwrite: true }); if (world.sats()) gsap.to(world.sats().amt, { value: 0, duration: 0.7, overwrite: true }); if (!world.film.probe) gsap.to(world.voyager.amount, { value: 0, duration: 0.8, overwrite: true }); gsap.to(world.sheet, { value: 0, duration: calm ? 0 : 1.2, ease: 'power2.inOut', overwrite: true }); if (open.zoomed) gsap.to(open.zoomed, { zoom: 1, ...(open.tilted ? { yaw: 0, pitch: 0 } : {}), duration: calm ? 0 : 1.4, ease: 'power3.inOut', overwrite: 'auto' }); };
@@ -136,7 +136,7 @@ export function createCard(world, state, calm, films, me) {
 
 /** Names that float beside planets and moons, and ring markers on landmarks. */
 export function createLabels(world, state, go, card) {
-  const box = $('#labels'), planets = world.bodies.map((b, i) => tag(b.name, 'tag', () => go(i + 1)));
+  const box = $('#labels'), planets = world.bodies.map((b, i) => tag(b.id === 'ceres' ? 'Ceres, a dwarf planet' : b.name, 'tag', () => go(i + 1)));
   function tag(text, cls, click) { const e = el(click ? 'button' : 'span', cls, text); if (click) { e.type = 'button'; e.tabIndex = -1; e.onclick = click; } box.append(e); return e; }
   const comets = world.comets.map(c => ({ c, e: tag(c.name, 'tag', () => card.comet(c)) }));
   const moons = world.bodies.flatMap((b, i) => b.moons.filter(m => m.big || b.moons.length < 8).map(m => ({ b, m, i: i + 1, e: tag(m.name, 'tag moon') })));
@@ -149,10 +149,11 @@ export function createLabels(world, state, go, card) {
     draw() {
       const at = state.stop + state.s, far = at > STOP.last + 0.75 && at < STOP.all + 0.2, wide = at < 0.3 || far, taken = [];
       world.bodies.forEach((b, i) => {
-        let p = wide && !b.parent && (!b.dwarf || far) ? world.project(b.pos, i && world.bodies[0]) : null;
+        let p = (wide && !b.parent && (!b.dwarf || far)) || (b.id === 'ceres' && Math.abs(at - i - 1) < 0.12 && !card.open) ? world.project(b.pos, i && world.bodies[0]) : null;
         if (p && taken.some(q => Math.abs(q.x - p.x) < 74 && Math.abs(q.y - p.y) < 22)) p = null;
         if (p) taken.push(p);
-        put(planets[i], p, true, p ? p.k * (b.rings && !b.faint ? b.r * 2 : b.r) + 9 : 0);
+        const over = p && b.id === 'ceres' && !far;                                          // above it here, clear of the menu
+        put(planets[i], p, true, over ? -planets[i].offsetWidth / 2 : p ? p.k * (b.rings && !b.faint ? b.r * 2 : b.r) + 9 : 0, over ? -p.k * b.r - 26 : -6);
       });
       const plain = world.shared.uSplit.value > 0.9; let count = 0;
       for (const { c, e } of comets) { const p = (wide || world.film.comet) && card.open?.comet !== c && c.act > 0.3 && !(plain && count) ? world.project(c.pos, world.bodies[0]) : null; const free = p && !taken.some(q => Math.abs(q.x - p.x) < 90 && Math.abs(q.y - p.y) < 18) && (at > 0.3 || world.film.comet || p.y < innerHeight * 0.5); if (free) { count++; taken.push(p); } put(e, p, free, 14); }

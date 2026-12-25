@@ -183,17 +183,20 @@ export async function createScene(canvas, onProgress) {
 
   // Motion -----------------------------------------------------------------
   /** The turn that has a body's first landmark facing the camera when you arrive. */
-  const greeting = (b, spin) => { const face = Math.atan2(-b.pos.x, -b.pos.z) + b.view.phase * D2R * 1.08; return face - Math.PI / 2 - (b.spots[0].lon * D2R) - ((spin / b.day) % 1) * Math.PI * 2; };
+  const greeting = (b, spin) => { const face = Math.atan2(-b.pos.x, -b.pos.z) + b.view.phase * D2R * 1.08; return face - Math.PI / 2 - ((b.face ?? b.spots[0].lon) * D2R) - ((spin / b.day) % 1) * Math.PI * 2; };
   /** How far round its starting ellipse a body has come, as an eccentric anomaly, to shade the orbit line. */
   function around(b, au) {
     const p = fromElements(b, 0).r, q = fromElements(b, Math.PI / 2).r, c = p.map(v => (-v * b.e) / (1 - b.e)), P = p.map((v, k) => v - c[k]), Q = q.map((v, k) => v - c[k]), d = au.map((v, k) => v - c[k]);
     const dot = (u, w) => u[0] * w[0] + u[1] * w[1] + u[2] * w[2]; return Math.atan2(dot(d, Q) / dot(Q, Q), dot(d, P) / dot(P, P));
   }
   const tmp = new V3(), tmp2 = new V3(), focus = { m: null, k: 0 }, film = { shot: null, k: 0, sun: false, craft: false, probe: false, comet: null, near: null, clear: false, look: { yaw: 0, pitch: 0 }, turn: { yaw: 0, pitch: 0 } };
-  let at = 0, now = epoch, spun = epoch, cleared = false;
+  let at = 0, now = epoch, spun = epoch, cleared = false, giants = 1;
+  const ceresAt = bodies.findIndex(b => b.id === 'ceres');
   function updateBodies(days, spin) {
     spun = spin; if (days !== now) gravity.advance(days - now, Math.abs(days - now) > 2 ? 0.5 : 0.2);   // time can run either way
     now = days;
+    // distances are squeezed here, so the giants would loom over the asteroid belt; from Ceres they are really just dots
+    const full = THREE.MathUtils.smoothstep(Math.abs(at - ceresAt - 1), 0.1, 0.6); giants = Math.abs(full - giants) < 0.002 ? full : giants + (full - giants) * 0.07;
     bodies.forEach((b, i) => {
       if (!i || b.parent) return;
       const au = gravity.at(b.slot, b.au ||= [0, 0, 0]); onScreen(au, b.pos); b.orbitA.value = around(b, au);
@@ -202,6 +205,7 @@ export async function createScene(canvas, onProgress) {
       b.close = close;
       b.mesh.rotation.y = ((spin / b.day) % 1) * Math.PI * 2 + b.turn;
       if (b.kind === 'earth') b.mat.uniforms.uCloudShift.value = (-spin * 0.012) % 1;
+      if (i > ceresAt && !b.dwarf) { const k = Math.max(0.015, giants); b.group.scale.setScalar(k); b.shell?.scale.setScalar(b.r * b.atmo.top * k); if (!cleared) b.system.show?.(k > 0.6); }
       b.system.update(spin, Math.abs(at - i - 1) < 1);
     });
   }

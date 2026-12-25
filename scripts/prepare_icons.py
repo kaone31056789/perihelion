@@ -62,7 +62,7 @@ a = np.clip(glow + disc, 0, 1)
 hole = np.dstack([np.ones_like(x), .74 + .2 * a, .42 + .4 * a, a])
 hole = over(np.dstack([np.zeros((n, n, 3), np.float32), (d < .5).astype(np.float32)]), hole)
 
-icons = [ball(np.asarray(Image.open(sys.argv[2]).convert('RGB')), lit=False), ball(tex('mercury')), ball(tex('venus')), ball(tex('earth'), lon=.55), ball(tex('moon'), r=.7), ball(tex('mars'), lon=.35), belt, ball(tex('jupiter'), lon=.4),
+icons = [ball(np.asarray(Image.open(sys.argv[2]).convert('RGB')), lit=False), ball(tex('mercury'), lon=.25), ball(tex('venus')), ball(tex('earth'), lon=.55), ball(tex('moon'), r=.7), ball(tex('mars'), lon=.35), belt, ball(tex('jupiter'), lon=.4),
          ringed(ball(tex('saturn'), r=.46), .46, (.8, .7, .54), 1.25, 2.1, .32, -.35), ball(tex('uranus'), tilt=1.5), ball(tex('neptune')), ball(pluto), hole]
 strip = np.concatenate(icons, 1)
 Image.fromarray((np.clip(strip, 0, 1) * 255).astype(np.uint8), 'RGBA').resize((N * len(icons), N), Image.LANCZOS).save(f'{OUT}/icons.webp', quality=90)

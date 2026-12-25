@@ -45,6 +45,8 @@ Every push to `main` is built and published automatically by AWS Amplify.
 - Orbits: NASA JPL and CelesTrak.
 - Moon maps: NASA/JPL-Caltech. Ground no spacecraft has seen is filled in.
 - Pluto: NASA/JHUAPL/SwRI.
+- Mercury's colours: NASA/JHUAPL/Carnegie Institution of Washington ([PIA19419](https://photojournal.jpl.nasa.gov/catalog/PIA19419)). They are stretched to show different rocks; by eye Mercury is grey.
+- Titan: NASA/JPL/University of Arizona ([PIA20016](https://photojournal.jpl.nasa.gov/catalog/PIA20016), [PIA21923](https://photojournal.jpl.nasa.gov/catalog/PIA21923)), in infrared, joined and recoloured.
 - Sky: ESO/S. Brunier, with nebulae photographed by ESA/Hubble and enlarged.
 - Voyager paths and photos: NASA/JPL.
 - The Milky Way seen from outside is an artist's impression, as are Ceres and the smallest moons.

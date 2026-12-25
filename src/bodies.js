@@ -11,7 +11,7 @@ export const SUN = { id: 'sun', name: 'Sun', r: 10, km: 695700 };
 
 export const PLANETS = [
   { id: 'mercury', name: 'Mercury', km: 2440.5, r: 0.95, a: 0.38709927, m: 1 / 6023600, e: 0.20564, incl: 7.005, node: 48.331, peri: 77.458, L0: 252.25, period: 87.969, day: 58.646, tilt: 0.03,
-    kind: 'dust', map: 'mercury', hi: ['mercury'], bump: 1.5, tint: [1, 1, 1], view: { phase: 66, elev: 8, dist: 4.1 },
+    kind: 'dust', map: 'mercury', greet: true, face: -90, hi: ['mercury'], bump: 0.45, tint: [1, 1, 1], view: { phase: 66, elev: 8, dist: 4.1 },
     spots: [
       { name: 'Caloris Basin', lat: 30.5, lon: 160.2, text: 'An impact scar about 1,550 km wide, one of the largest in the solar system.' },
       { name: 'Kuiper crater', lat: -11.3, lon: -31.3, text: 'A young crater. Its bright rays have not yet darkened in the sunlight.' },

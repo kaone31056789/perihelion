@@ -9,7 +9,7 @@ import { rockGeometry, rockMaterial } from './rocks.js';
 const D2R = Math.PI / 180, V3 = THREE.Vector3, UP = new V3(0, 1, 0);
 // How bright each moon is, as a tint over its own map (public/maps/moons). Earth's Moon uses the sharper planet map.
 const LOOK = {
-  Moon: [0.62, 0.61, 0.6], Io: [1.05, 0.98, 0.85], Europa: [1.12, 1.05, 0.95], Ganymede: [0.86, 0.79, 0.7], Callisto: [0.6, 0.53, 0.46], Titan: [1.0, 0.86, 0.55], Enceladus: [1.35, 1.38, 1.4], Mimas: [1.05, 1.05, 1.04],
+  Moon: [0.62, 0.61, 0.6], Io: [1.05, 0.98, 0.85], Europa: [1.12, 1.05, 0.95], Ganymede: [0.86, 0.79, 0.7], Callisto: [0.6, 0.53, 0.46], Titan: [1.12, 1.12, 1.1], Enceladus: [1.35, 1.38, 1.4], Mimas: [1.05, 1.05, 1.04],
   Tethys: [1.18, 1.18, 1.16], Dione: [1.1, 1.1, 1.08], Rhea: [1.05, 1.03, 0.99], Iapetus: [1.05, 0.98, 0.88], Triton: [1.2, 1.1, 1.04], Charon: [0.86, 0.84, 0.82], Miranda: [0.85, 0.85, 0.86], Ariel: [0.95, 0.94, 0.93],
   Umbriel: [0.5, 0.5, 0.52], Titania: [0.78, 0.74, 0.7], Oberon: [0.7, 0.64, 0.6], Phobos: [0.44, 0.4, 0.36], Deimos: [0.52, 0.48, 0.42]
 };
