@@ -116,6 +116,8 @@ dt { font-size: 0.875rem; color: var(--color-soft); }
 /* Header */
 header { position: fixed; z-index: 5; inset: 0 0 auto; padding: 1.25rem var(--gut); display: flex; justify-content: space-between; align-items: center; gap: 1rem; pointer-events: none; }
 header > * { pointer-events: auto; }
+.name { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 0.9rem; }
+.name span { color: var(--color-ink); font-size: 0.9375rem; font-weight: 500; white-space: nowrap; }
 .brand { color: var(--color-ink); font-size: 1.375rem; font-weight: 800; font-stretch: 70%; text-decoration: none; padding: 0.4rem 0; }
 .btn { display: inline-flex; align-items: center; justify-self: start; min-height: 2.875rem; padding: 0 1.4rem; border: 0; border-radius: 1.5rem; background: var(--color-sun); color: var(--color-on-sun); font: 650 1rem/1 var(--font-main); text-decoration: none; cursor: pointer; transition: scale 160ms var(--ease-out), background-color 160ms ease, color 160ms ease; }
 .seg, .panel { display: flex; align-items: center; padding: 0.25rem; border: 1px solid var(--color-edge); border-radius: 1.5rem; background: var(--color-veil); backdrop-filter: blur(18px) saturate(1.3); }
