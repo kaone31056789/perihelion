@@ -65,11 +65,18 @@ void main(){
       vec3 e=normalize(uStar.xyz),m=p-uStar.xyz,vv=v;float long_=1./uStretch,thin=sqrt(uStretch);m=m*thin+e*dot(m,e)*(long_-thin);vv=vv*thin+e*dot(vv,e)*(long_-thin);
       float A=dot(vv,vv),B=dot(m,vv),D=B*B-A*(dot(m,m)-uStar.w*uStar.w),away=sqrt(max(dot(m,m)-B*B/A,0.));
       if(D>0.){float s=(-B-sqrt(D))/A;if(s>0.&&s<=dt){
-        vec3 n=normalize(m+vv*s);float mu=max(dot(n,-normalize(vv)),0.);vec3 q=n*5.+vec3(uTime*.05,0.,uTime*.12);
-        float cells=fbm(q*2.2+fbm(q,3)*1.6,5),spots=smoothstep(.34,.24,fbm(n*3.1+7.,4));
-        vec3 c=mix(vec3(1.,.27,.04),vec3(1.,.66,.27),pow(mu,.7))*(.22+1.6*smoothstep(.22,.78,cells))*(1.-.6*spots)+vec3(1.,.55,.2)*pow(1.-mu,4.)*.7;
-        acc+=tr*c*1.75;tr=0.;break;}}
-      acc+=tr*vec3(1.,.60,.26)*exp(-max(away-uStar.w,0.)*3.)*dt*.055*step(abs(B/A),dt*2.+uStar.w*2.);     // its glowing atmosphere
+        vec3 n=normalize(m+vv*s);float mu=max(dot(n,-normalize(vv)),0.);
+        // a boiling surface: hot cells with cool dark lanes between them, a few starspots, and long bright filaments
+        vec3 q=n*4.6+vec3(uTime*.06,uTime*.04,uTime*.09),w=vec3(fbm(q*1.1,3),fbm(q*1.1+9.,3),fbm(q*1.1+21.,3))-.5;
+        float cells=fbm(q*2.6+w*3.2,5),lanes=ridged(q*2.1+w*2.6,5),spots=smoothstep(.36,.25,fbm(n*2.6+uTime*.012+7.,4)),vein=pow(ridged(q*1.2+w*3.8+4.,5),5.);
+        float heat=clamp(.10+.95*smoothstep(.28,.70,cells)-.42*smoothstep(.55,.90,lanes)+1.1*vein,0.,1.4)*(1.-.72*spots);
+        vec3 c=mix(vec3(.62,.055,.006),vec3(1.,.33,.045),smoothstep(0.,.5,heat));c=mix(c,vec3(1.,.70,.28),smoothstep(.45,1.05,heat));c+=vec3(1.,.80,.50)*vein*.7;
+        c*=mix(.42,1.12,pow(mu,.55));c+=vec3(1.,.36,.07)*pow(1.-mu,3.5)*.45;                    // darker towards its edge, with a thin fiery rim
+        acc+=tr*c*1.45;tr=0.;break;}}
+      float near=-B/A;if(near>0.&&near<=dt&&D<=0.){                  // passing just outside it: flames licking off the edge, and a soft glow
+        vec3 side=normalize(m+vv*near);float out_=(away-uStar.w)/uStar.w;
+        float lick=ridged(vec3(side*4.2+vec3(0.,uTime*.10,out_*1.4-uTime*.32)),5),reach=.05+.40*pow(lick,3.);
+        acc+=tr*(mix(vec3(1.,.40,.09),vec3(1.,.12,.012),smoothstep(0.,reach*.8,out_))*pow(smoothstep(reach,0.,out_),1.6)*(.18+1.5*pow(lick,4.))*.85+vec3(1.,.38,.10)*exp(-out_*3.4)*.24);}
     }
     p+=v*dt;
     rc=length(p.xz);
@@ -78,13 +85,13 @@ void main(){
       float br,d=gas(p,rc,br),hot=0.,strand=0.;
       if(uFeed>.01){float w=textureLod(tDebris,p.xz/40.+.5,0.).r,a=atan(p.z,p.x)+2.2*log(rc)-uTime*.35;                    // strands wound along the stream
         strand=ridged(vec3(cos(a)*3.+rc*2.4,sin(a)*3.-rc*1.7,rc*4.2+p.y*3.),4);hot=(1.-exp(-w*1.25))*uFeed*exp(-pow(p.y/(h*.8),2.))*(.30+1.05*smoothstep(.35,.85,strand));d+=hot*3.4;}
-      float lamp=uStar.w>.01?.55/(1.+dot(p-uStar.xyz,p-uStar.xyz)*.8):0.;                // the star lights the gas it passes over
+      float lamp=uStar.w>.01?1.15*uStar.w/(1.+dot(p-uStar.xyz,p-uStar.xyz)*.55):0.;                // the star lights the gas it passes over
       if(d<=0.)continue;
       float flux=pow(IN/rc,3.)*(1.-sqrt(IN*.94/rc))/.0567,Tr=pow(max(flux,0.),.25);   // thin-disc heating, 1 at its peak
       vec3 dir=normalize(vec3(-p.z,0.,p.x)),nv=normalize(v);float beta=sqrt(.5/(rc-1.));  // orbital speed, as a fraction of light speed
       float g=mix(1.,sqrt(max(1.-1.5/rc,.02))/(1.-beta*dot(dir,-nv)*sqrt(1.-1./rc)),.45);       // gravitational redshift and Doppler shift
       vec3 S=blackbody(clamp(4700.*Tr*g*(.78+.34*br),900.,20000.))*pow(max(flux,0.),.95)*pow(g,4.)*mix(.35+2.1*br*br,.01+3.4*br*br*br,smoothstep(4.5,10.,rc))*2.5;S*=mix(vec3(1.06,1.,.93),vec3(1.16,.88,.62),smoothstep(5.,12.,rc));S+=vec3(1.,.90,.74)*exp(-pow((rc-3.25)/.22,2.))*.55;
-      S*=(1.-.50*uFeed)*(1.+uSurge*1.5*exp(-(rc-3.)*.45));S=mix(S,mix(vec3(1.,.27,.045),mix(vec3(1.,.62,.24),vec3(1.,.90,.74),smoothstep(7.,2.6,rc)),smoothstep(.25,.95,hot))*(1.5+4.6*hot*hot),min(hot*1.9,.96));S+=vec3(1.,.72,.42)*lamp*(.25+br);
+      S*=(1.-.50*uFeed)*(1.+uSurge*1.5*exp(-(rc-3.)*.45));S=mix(S,mix(vec3(1.,.27,.045),mix(vec3(1.,.62,.24),vec3(1.,.90,.74),smoothstep(7.,2.6,rc)),smoothstep(.25,.95,hot))*(1.5+4.6*hot*hot),min(hot*1.9,.96));S+=vec3(1.,.42,.12)*lamp*(.18+br);
       S+=vec3(1.,.27,.05)*exp(-(rc-4.)*.13)*br*br*.42;                                      // dust warmed from within
       float k=1.-exp(-d*mix(1.8,11.,smoothstep(4.,9.,rc))*length(v)*dt/(.12+.02*rc));
       acc+=tr*k*S;tr*=1.-k;
@@ -129,9 +136,9 @@ export function createHole({ scene, renderer, shared, cube, coarse, sphere }) {
       if (tide.on) {
         // time runs faster once the star is gone, so the feast does not drag on
         const T = tide.time; tide.step(dt * (star.whole > 0 ? 4.2 + 5.5 * smooth(star.r, 7, 17) : 6 + 21 * smooth(T, 84, 170))); if (tide.loose) chart();
-        const lift = tilted * smooth(star.r, 7, 20); U.uStar.value.set(star.x, lift, star.z, star.whole > 0 ? SIZE * star.whole ** 0.55 * smooth(T, 0, 6) : 0); U.uStretch.value = star.stretch;
+        const lift = tilted * smooth(star.r, 7, 20) + SIZE * 1.2 * smooth(star.whole, 0.05, 0.75); U.uStar.value.set(star.x, lift, star.z, star.whole > 0 ? SIZE * star.whole ** 0.55 * smooth(T, 0, 6) : 0); U.uStretch.value = star.stretch;
         const rest = 1 - smooth(T, 430, 520); U.uFeed.value = tide.loose ? rest : 0; U.uSurge.value = Math.min(1, tide.rate * 330) * rest; U.uJet.value += ((T > 105 ? Math.min(1, tide.rate * 420) * rest : 0) - U.uJet.value) * Math.min(1, dt * 1.6);
-        if (part === 1 && star.whole < 0.7) tell?.(part = 2); else if (part === 2 && T > 125) tell?.(part = 3); else if (part === 3 && T > 470) tell?.(part = 4); if (T > 525) { tide.on = false; U.uFeed.value = U.uSurge.value = U.uJet.value = U.uStar.value.w = 0; }
+        if (part === 1 && star.whole < 0.55) tell?.(part = 2); else if (part === 2 && T > 125) tell?.(part = 3); else if (part === 3 && T > 470) tell?.(part = 4); if (T > 525) { tide.on = false; U.uFeed.value = U.uSurge.value = U.uJet.value = U.uStar.value.w = 0; }
       }
       const a = 1.05 + shared.uTime.value * 0.006;
       world.position.set(Math.sin(a) * 17.5, 1.7, Math.cos(a) * 17.5).applyMatrix4(tilt).multiplyScalar(S).add(pos);

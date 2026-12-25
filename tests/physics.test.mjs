@@ -72,7 +72,7 @@ test('every comet is closest to the Sun on its day, at the right distance and sp
 test('a star that falls to the black hole is torn apart near its tidal radius and mostly swallowed', () => {
   const t = createTide(1500); t.start(0); let torn = 0;
   for (let i = 0; i < 2400; i++) { t.step(0.3); if (!torn && t.loose) torn = t.star.r; }
-  assert.ok(torn > 5.5 && torn < 7.2, `torn at ${torn}`); assert.equal(t.loose, 1500); const eaten = t.swallowed / 1500; assert.ok(eaten > 0.7 && eaten < 0.98, `eaten ${eaten}`);
+  assert.ok(torn > 7.5 && torn < 9.9, `torn at ${torn}`); assert.equal(t.loose, 1500); const eaten = t.swallowed / 1500; assert.ok(eaten > 0.7 && eaten < 0.98, `eaten ${eaten}`);
 });
 test('the pull near the hole has its last stable orbit at three radii', () => {
   const spin = r => r * circular(r); assert.ok(spin(3) < spin(2.8) && spin(3) < spin(3.2));

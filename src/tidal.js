@@ -2,7 +2,7 @@
 // Gravity follows Paczynski and Wiita's formula, which gives the right last stable orbit (3) and the right plunge without
 // solving Einstein's equations. The star holds together until the pull on its near side beats its own gravity. From then
 // on every bit of it falls on its own path, with the speed it had when it was torn off: the usual model of such events.
-export const GM = 0.5, TIDAL = 6.6, TORN = 4.3, SIZE = 1.05;
+export const GM = 0.5, TIDAL = 9.4, TORN = 4.3, SIZE = 1.15;
 const START = 21, NEAREST = 3.75;
 /** Pull towards the hole at distance r. */
 export const pull = r => GM / Math.max(r - 1, 0.05) ** 2;
@@ -33,7 +33,7 @@ export function createTide(n) {
       if (star.whole > 0) {
         let a = -pull(star.r) / star.r; star.vx += a * star.x * h * 0.5; star.vz += a * star.z * h * 0.5; star.x += star.vx * h; star.z += star.vz * h; star.r = Math.hypot(star.x, star.z); a = -pull(star.r) / star.r; star.vx += a * star.x * h * 0.5; star.vz += a * star.z * h * 0.5;
         // the outer layers go first; closest in, nothing holds
-        star.whole = Math.min(star.whole, Math.max(0, (star.r - TORN) / (TIDAL - TORN))); star.stretch = 1 + 0.85 * Math.min(1, (TIDAL / star.r) ** 3);
+        star.whole = Math.min(star.whole, Math.max(0, (star.r - TORN) / (TIDAL - TORN))); star.stretch = 1 + 0.75 * Math.min(1, (5.4 / star.r) ** 3);
         if (star.r < TIDAL + 0.5) {
           const keep = star.whole ** 0.55, ux = star.x / star.r, uz = star.z / star.r;
           for (let i = 0; i < n; i++) if (!state[i] && own[i * 3 + 2] > keep) {
