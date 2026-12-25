@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Perihelion, a solar system you can fly through</title>
+  <meta name="author" content="Parikshit">
+  <meta name="description" content="Fly from the Sun to Pluto and a black hole in an interactive 3D solar system with real maps, real orbits and every known moon.">
+  <meta name="theme-color" content="#050507">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23050507'/%3E%3Ccircle cx='16' cy='16' r='9' fill='%23ffd9a0'/%3E%3C/svg%3E">
+</head>
+<body>
+  <div id="view"><canvas id="space" aria-label="Live 3D view of the solar system"></canvas></div>
+  <div id="labels"></div>
+  <div id="load" role="status"><p id="load-note">Lighting the Sun</p><div class="track"><div id="load-fill"></div></div></div>
+  <p id="slow" hidden>Your browser is drawing this without your graphics card, so it will be slow. Turn on “hardware acceleration” in its settings, then restart it.</p>
+  <p id="fail">Your browser could not start WebGL 2, so the 3D view is off. The facts below still work.</p>
+
+  <header>
+    <a class="brand" href="#top">Perihelion</a>
+    <div class="seg" role="group" aria-label="Ray tracing"><span>Ray tracing</span><button type="button" data-rt="on" aria-pressed="true">On</button><button type="button" data-rt="off" aria-pressed="false">Off</button><button type="button" data-rt="compare" aria-pressed="false">Compare</button></div>
+  </header>
+
+  <nav class="dock" aria-label="Places to visit">
+    <a href="#sun"><span>Sun</span><i style="--n:0"></i></a>
+    <a href="#mercury"><span>Mercury</span><i style="--n:1"></i></a>
+    <a href="#venus"><span>Venus</span><i style="--n:2"></i></a>
+    <a href="#earth"><span>Earth</span><i style="--n:3"></i></a>
+    <a href="#moon"><span>Moon</span><i style="--n:4"></i></a>
+    <a href="#mars"><span>Mars</span><i style="--n:5"></i></a>
+    <a href="#belt"><span>Asteroids</span><i style="--n:6"></i></a>
+    <a href="#jupiter"><span>Jupiter</span><i style="--n:7"></i></a>
+    <a href="#saturn"><span>Saturn</span><i style="--n:8"></i></a>
+    <a href="#uranus"><span>Uranus</span><i style="--n:9"></i></a>
+    <a href="#neptune"><span>Neptune</span><i style="--n:10"></i></a>
+    <a href="#pluto"><span>Pluto</span><i style="--n:11"></i></a>
+    <a href="#hole"><span>Black hole</span><i style="--n:12"></i></a>
+  </nav>
+
+  <main>
+    <section id="top" data-stop>
+      <div class="stage">
+        <h1 data-in>Eight worlds, one light</h1>
+        <div class="read">
+          <p class="lead" data-in>Scroll outward with the sunlight. Drag to look around, and click anything to visit it.</p>
+          <div class="acts" data-in><a class="btn" href="#sun">Start at the Sun</a><button type="button" class="chip film-chip tall" data-voyager>The Voyagers</button><button type="button" class="chip film-chip tall" data-comets>Comets on the way</button><button type="button" class="chip film-chip tall" data-view="above">From above</button><button type="button" class="chip film-chip tall" data-view="sheet">Einstein’s blanket</button></div>
+        </div>
+      </div>
+    </section>
+    <section id="sun" data-stop>
+      <div class="stage">
+        <h2 data-in>Sun</h2>
+        <div class="read">
+          <p class="lead" data-in>Every shadow on this page falls away from here.</p>
+          <p data-in>The surface is about 5,500 °C, and flares can reach over 10 million. Click anywhere on the Sun to set one off.</p>
+          <dl data-in><div><dd>1.39 million km</dd><dt>Width</dt></div><div><dd>99.8%</dd><dt>Share of the system’s mass</dt></div><div><dd>25 days</dd><dt>One turn at the equator</dt></div></dl>
+        </div>
+      </div>
+    </section>
+    <section id="mercury" data-stop>
+      <div class="stage">
+        <h2 data-in>Mercury</h2>
+        <div class="read">
+          <p class="lead" data-in>Sunlight arrives in 3.2 minutes.</p>
+          <p data-in>With almost no air to spread the heat, noon reaches 430 °C and night falls to −180 °C.</p>
+          <dl data-in><div><dd>4,879 km</dd><dt>Width</dt></div><div><dd>88 days</dd><dt>Year</dt></div><div><dd>176 days</dd><dt>Sunrise to sunrise</dt></div></dl>
+        </div>
+      </div>
+    </section>
+    <section id="venus" data-stop>
+      <div class="stage">
+        <h2 data-in>Venus</h2>
+        <div class="read">
+          <p class="lead" data-in>Sunlight arrives in 6 minutes.</p>
+          <p data-in>Clouds of sulphuric acid hold the heat in. The ground stays near 465 °C, day and night.</p>
+          <dl data-in><div><dd>12,104 km</dd><dt>Width</dt></div><div><dd>225 days</dd><dt>Year</dt></div><div><dd>243 days</dd><dt>One turn, backwards</dt></div></dl>
+        </div>
+      </div>
+    </section>
+    <section id="earth" data-stop>
+      <div class="stage">
+        <h2 data-in>Earth</h2>
+        <div class="read">
+          <p class="lead" data-in>Sunlight arrives in 8.3 minutes.</p>
+          <p data-in>Drag round to the night side to find the city lights. The bright patch on the sea is the Sun’s reflection.</p>
+          <dl data-in><div><dd>12,756 km</dd><dt>Width</dt></div><div><dd>365.25 days</dd><dt>Year</dt></div><div><dd>23 h 56 min</dd><dt>One turn</dt></div></dl>
+          <div class="moons" data-in></div>
+        </div>
+      </div>
+    </section>
+    <section id="moon" data-stop>
+      <div class="stage">
+        <h2 data-in>Moon</h2>
+        <div class="read">
+          <p class="lead" data-in>Moonlight is sunlight, 1.3 seconds from home.</p>
+          <p data-in>The same side always faces Earth, because the Moon turns once for every orbit. The dark seas are old lava.</p>
+          <dl data-in><div><dd>3,474 km</dd><dt>Width</dt></div><div><dd>384,400 km</dd><dt>From Earth</dt></div><div><dd>27.3 days</dd><dt>One orbit</dt></div></dl>
+        </div>
+      </div>
+    </section>
+    <section id="mars" data-stop>
+      <div class="stage">
+        <h2 data-in>Mars</h2>
+        <div class="read">
+          <p class="lead" data-in>Sunlight arrives in 12.7 minutes.</p>
+          <p data-in>Iron rust colours the dust. Olympus Mons stands about 22 km high, over twice the height of Everest.</p>
+          <dl data-in><div><dd>6,792 km</dd><dt>Width</dt></div><div><dd>687 days</dd><dt>Year</dt></div><div><dd>24 h 37 min</dd><dt>One turn</dt></div></dl>
+          <div class="moons" data-in></div>
+        </div>
+      </div>
+    </section>
+    <section id="belt" data-stop>
+      <div class="stage">
+        <h2 data-in>Asteroids</h2>
+        <div class="read">
+          <p class="lead" data-in>Rubble that never became a planet.</p>
+          <p data-in>Over a million rocks are catalogued between Mars and Jupiter, yet all of them together weigh about 3% of our Moon. The round one is Ceres, a dwarf planet.</p>
+          <dl data-in><div><dd>940 km</dd><dt>Width of Ceres</dt></div><div><dd>4.6 years</dd><dt>Its year</dt></div><div><dd>23 minutes</dd><dt>Sunlight takes</dt></div></dl>
+        </div>
+      </div>
+    </section>
+    <section id="jupiter" data-stop>
+      <div class="stage">
+        <h2 data-in>Jupiter</h2>
+        <div class="read">
+          <p class="lead" data-in>Sunlight arrives in 43 minutes.</p>
+          <p data-in>Watch for a small dark dot crossing the clouds. It is a moon’s shadow, traced from the moon itself.</p>
+          <dl data-in><div><dd>142,984 km</dd><dt>Width</dt></div><div><dd>11.9 years</dd><dt>Year</dt></div><div><dd>9 h 56 min</dd><dt>One turn</dt></div></dl>
+          <div class="moons" data-in></div>
+        </div>
+      </div>
+    </section>
+    <section id="saturn" data-stop>
+      <div class="stage">
+        <h2 data-in>Saturn</h2>
+        <div class="read">
+          <p class="lead" data-in>Sunlight arrives in 80 minutes.</p>
+          <p data-in>The rings shade the planet and the planet shades the rings. Most of the main rings are only about 10 m thick.</p>
+          <dl data-in><div><dd>273,600 km</dd><dt>Main rings, edge to edge</dt></div><div><dd>29.4 years</dd><dt>Year</dt></div><div><dd>10 h 33 min</dd><dt>One turn</dt></div></dl>
+          <div class="moons" data-in></div>
+        </div>
+      </div>
+    </section>
+    <section id="uranus" data-stop>
+      <div class="stage">
+        <h2 data-in>Uranus</h2>
+        <div class="read">
+          <p class="lead" data-in>Sunlight arrives in 2 hours 40 minutes.</p>
+          <p data-in>It orbits on its side, so each pole gets about 42 years of daylight, then 42 of dark.</p>
+          <dl data-in><div><dd>51,118 km</dd><dt>Width</dt></div><div><dd>84 years</dd><dt>Year</dt></div><div><dd>98°</dd><dt>Tilt</dt></div></dl>
+          <div class="moons" data-in></div>
+        </div>
+      </div>
+    </section>
+    <section id="neptune" data-stop>
+      <div class="stage">
+        <h2 data-in>Neptune</h2>
+        <div class="read">
+          <p class="lead" data-in>Sunlight arrives in 4 hours 10 minutes.</p>
+          <p data-in>The Sun is 900 times dimmer here than on Earth. Winds pass 2,000 km/h.</p>
+          <dl data-in><div><dd>49,528 km</dd><dt>Width</dt></div><div><dd>165 years</dd><dt>Year</dt></div><div><dd>16 h 7 min</dd><dt>One turn</dt></div></dl>
+          <div class="moons" data-in></div>
+        </div>
+      </div>
+    </section>
+    <section id="pluto" data-stop>
+      <div class="stage">
+        <h2 data-in>Pluto</h2>
+        <div class="read">
+          <p class="lead" data-in>Sunlight arrives in 5 hours 28 minutes.</p>
+          <p data-in>A heart-shaped plain of nitrogen ice covers part of this dwarf planet. Around it, the Kuiper belt holds thousands more icy worlds.</p>
+          <dl data-in><div><dd>2,377 km</dd><dt>Width</dt></div><div><dd>248 years</dd><dt>Year</dt></div><div><dd>6.4 days</dd><dt>One turn</dt></div></dl>
+          <div class="moons" data-in></div>
+        </div>
+      </div>
+    </section>
+    <section id="all" data-stop>
+      <div class="stage">
+        <h2 class="long" data-in>The whole system</h2>
+        <div class="read">
+          <p class="lead" data-in>Pick any planet to fly back, or speed up time.</p>
+          <p data-in>Every planet, moon and rock follows its own ellipse, starting near where it is today. Sizes and distances are squeezed so you can see them together.</p>
+          <div class="acts" data-in><button type="button" class="chip film-chip tall" data-voyager>The Voyagers</button><button type="button" class="chip film-chip tall" data-comets>Comets on the way</button><button type="button" class="chip film-chip tall" data-view="above">From above</button><button type="button" class="chip film-chip tall" data-view="sheet">Einstein’s blanket</button></div>
+          <p class="by">Made by Parikshit</p>
+          <p class="fine" data-in>Maps: <a href="https://www.solarsystemscope.com/textures/">Solar System Scope</a>, from NASA data, colour-adjusted, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Orbits: <a href="https://ssd.jpl.nasa.gov/sats/">NASA JPL</a> and <a href="https://celestrak.org">CelesTrak</a>. Moon maps: NASA/JPL-Caltech; ground no spacecraft has seen is filled in. Sky: ESO/S. Brunier, with nebulae photographed by <a href="https://esahubble.org">ESA/Hubble</a> and enlarged. Voyager paths and photos: NASA/JPL. The Milky Way seen from outside is an artist’s impression. Pluto: NASA/JHUAPL/SwRI. Ceres and the smallest moons are artist’s impressions. <span id="stats"></span></p>
+        </div>
+      </div>
+    </section>
+    <section id="hole" data-stop>
+      <div class="stage">
+        <h2 class="long" data-in>Black hole</h2>
+        <div class="read">
+          <p class="lead" data-in>Here, light itself has to bend.</p>
+          <p data-in>This is one thin disc of glowing gas. Gravity pulls light from its far side up and over the top, so it looks like a halo. Inspired by Gargantua in Interstellar.</p>
+          <div class="looks" data-in><button type="button" class="chip film-chip" id="feed">Feed it a star</button><button type="button" class="chip film-chip" id="fall">Fall towards it</button></div>
+          <dl data-in><div><dd>1,560 light-years</dd><dt>To the nearest one known, Gaia BH1</dt></div><div><dd>57 km</dd><dt>Its width</dt></div></dl>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div class="panel" role="group" aria-label="Time and zoom">
+    <button type="button" id="play" aria-label="Pause time"><svg class="stop" viewBox="0 0 16 16" aria-hidden="true"><path d="M5.5 3.5v9M10.5 3.5v9"/></svg><svg class="go" viewBox="0 0 16 16" aria-hidden="true"><path d="M5 3l8 5-8 5z"/></svg></button>
+    <span id="date"></span>
+    <button type="button" id="today" hidden>Today</button>
+    <label for="rate">Speed</label>
+    <select id="rate"><option value="auto">Automatic</option><option value="hour">1 hour a second</option><option value="day">1 day a second</option><option value="month">1 month a second</option></select>
+    <hr>
+    <button type="button" id="zoom-out" aria-label="Zoom out"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10"/></svg></button>
+    <button type="button" id="zoom-in" aria-label="Zoom in"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10M8 3v10"/></svg></button>
+  </div>
+
+  <aside id="card" data-lenis-prevent aria-live="polite" hidden>
+    <h3 id="card-name"></h3><p id="card-text"></p><div id="card-extra"></div><dl id="card-facts"></dl>
+    <button type="button" id="card-close" aria-label="Close and go back"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg></button>
+  </aside>
+
+  <div id="film" hidden>
+    <div class="words" aria-live="polite"><h3 id="film-title"></h3><p id="film-text"></p></div>
+    <figure id="film-photo"><div class="print"></div><figcaption id="film-note"></figcaption></figure>
+    <div id="film-bar">
+      <div class="deck">
+        <button type="button" id="film-back" aria-label="Previous scene"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 3v10M13 3L6 8l7 5z"/></svg></button>
+        <button type="button" id="film-play" aria-label="Pause film"><svg viewBox="0 0 16 16" aria-hidden="true"><path class="bars" d="M5.5 3v10M10.5 3v10"/><path class="go" d="M5 3l8 5-8 5z"/></svg></button>
+        <button type="button" id="film-next" aria-label="Next scene"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M12 3v10M3 3l7 5-7 5z"/></svg></button>
+      </div>
+      <div id="film-dots" role="slider" tabindex="0" aria-label="Film position" aria-valuemin="0" aria-valuemax="1" aria-valuenow="0"></div>
+      <div class="deck" role="group" aria-label="Film speed"><button type="button" data-speed="1" aria-pressed="true">1×</button><button type="button" data-speed="2" aria-pressed="false">2×</button></div>
+      <button type="button" id="film-skip">Skip film</button>
+    </div>
+  </div>
+
+  <div id="wipe" role="slider" tabindex="0" aria-label="Ray tracing comparison" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" hidden>
+    <span class="off">Ray tracing off</span><span class="grip"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l-6 6 6 6M15 6l6 6-6 6"/></svg></span><span class="onn">Ray tracing on</span>
+  </div>
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
