@@ -138,7 +138,7 @@ export function createHubble(scene, tools) {
     /** Set the scene for the film: Discovery on the way up, Hubble in its hold. */
     begin() { m.start = null; started.on = false; Object.assign(act, { rise: 0, thrust: 0, doors: 0, lift: 0, gone: 0, stage: 0 }); },
     /** Fetch the photographs that hang in the sky, the first time the film plays. */
-    async photographs() { if (show.tA.value !== blank) return; show.tA.value = await tools.picture('photos/pillars.webp', true); show.tB.value = await tools.picture(`photos/deepfield${tools.coarse ? '-2k' : ''}.webp`, true); },
+    async photographs() { if (show.tA.value !== blank) return; show.tA.value = (await tools.picture('photos/pillars.webp', true)) || blank; show.tB.value = (await tools.picture(`photos/deepfield${tools.coarse ? '-2k' : ''}.webp`, true)) || blank; },
     update(visible, filming) {
       craft.mesh.visible = visible; plate.visible = visible && show.uShow.value > 0.002; if (!visible) { started.on = false; m.start = null; }
       if (filming) { craft.mesh.visible = act.doors > 0.04 || act.lift > 0.5; return; }   // during the film, shot() has already placed it

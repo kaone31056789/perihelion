@@ -82,10 +82,25 @@ export function createCard(world, state, calm, films, me) {
     show(`Comet ${c.name}`, c.text, [['Closest to the Sun', day.format(J2000 + c.tp * DAY_MS)], ['Distance then', `${c.q.toFixed(2)} × Earth’s`], ['Speed then', `${num(29.785 * Math.sqrt((1 + c.e) / c.q))} km/s`], ['One orbit', c.years && c.years < 1000 ? `${c.years} years` : 'Many thousands of years']], [row]);
   }
   const other = (name, run) => { const b = el('button', 'chip', name); b.type = 'button'; b.onclick = run; b.style.justifySelf = 'start'; document.body.classList.add('viewing'); return b; };
+  /** Watch a star fall in. The words follow the simulation. */
+  function feed() {
+    const near = open?.view === 'fall'; if (open?.view === 'feed') return; if (!near) hide();
+    const say = [null,
+      ['A star comes too close', 'It is still round and whole, held together by its own gravity. But the black hole pulls harder with every moment.'],
+      ['Torn apart', 'The near side is now pulled harder than the far side, and the star cannot hold. It is drawn out into a long, thin stream. Astronomers call this spaghettification.'],
+      ['The feast', 'The stream wraps round the hole, crashes into itself and spirals in. While it feeds, a black hole can outshine its whole galaxy, and some fire a jet from each pole.']];
+    if (!near) { open = { view: 'feed', zoomed: me, tilted: true }; document.body.classList.add('viewing'); gsap.to(me, { zoom: 0.94, pitch: 0.2, yaw: 0, duration: calm ? 0 : 3, ease: 'power2.inOut', overwrite: true }); }
+    const mine = open; world.feed(part => {
+      if (open !== mine) return; if (part === 4) return near ? null : hide(); if (near) return;
+      if (part === 1) show(...say[1], [['Followed by the simulation', matchMedia('(pointer: coarse)').matches ? '1,500 pieces' : '5,200 pieces'], ['Sizes', 'Not to scale']]);
+      else if (calm) { name.textContent = say[part][0]; text.textContent = say[part][1]; }
+      else gsap.timeline().to([name, text], { autoAlpha: 0, y: -8, duration: 0.3, ease: 'power2.in' }).add(() => { name.textContent = say[part][0]; text.textContent = say[part][1]; }).fromTo([name, text], { y: 10 }, { autoAlpha: 1, y: 0, duration: 0.6, stagger: 0.08, ease: 'expo.out' });
+    });
+  }
   /** Drift down over the black hole's disc, stay a while, and climb back out. */
   function fall() {
     hide(); open = { view: 'fall', zoomed: me, tilted: true }; gsap.to(me, { zoom: 0.27, yaw: 1.5, pitch: -0.03, duration: calm ? 0 : 11, ease: 'power2.inOut', overwrite: true, onComplete() { if (!calm && open?.view === 'fall') gsap.to(me, { yaw: 3.4, pitch: 0.10, duration: 34, ease: 'sine.inOut', yoyo: true, repeat: -1 }); } });
-    const b = el('button', 'chip', 'Feed it a star'); b.type = 'button'; b.style.justifySelf = 'start'; b.onclick = () => world.feed(); document.body.classList.add('viewing');
+    const b = el('button', 'chip', 'Feed it a star'); b.type = 'button'; b.style.justifySelf = 'start'; b.onclick = () => feed(); document.body.classList.add('viewing');
     show('Falling towards it', 'Time itself runs slower down here. On the innermost safe orbit, 71 minutes would pass for you while 100 pass far away. Any closer, and nothing can circle for long.', [['Speed of gas there', 'Half the speed of light'], ['Closest light can circle', '1.5 × its radius']], [b]);
   }
   /** Looking straight down on the orbits. */
@@ -116,7 +131,7 @@ export function createCard(world, state, calm, films, me) {
     show('Comets on the way', 'Real comets and the days they round the Sun, from NASA’s JPL. Pick one to fly beside it.', [], [list]);
   }
   close.onclick = hide;
-  return { hide, above, sheet, voyagers, fall, moon, spot, comet, comets, air, field, satellites, get open() { return open; } };
+  return { hide, above, sheet, voyagers, fall, feed, moon, spot, comet, comets, air, field, satellites, get open() { return open; } };
 }
 
 /** Names that float beside planets and moons, and ring markers on landmarks. */

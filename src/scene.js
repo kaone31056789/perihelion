@@ -45,6 +45,18 @@ export async function createScene(canvas, onProgress) {
     const image = await bitmaps.loadAsync(BASE + path).catch(() => null); if (!image) return setup(await loader.loadAsync(BASE + path), srgb);
     const t = setup(new THREE.Texture(image), srgb); t.flipY = false; t.needsUpdate = true; renderer.initTexture(t); return t;
   }
+  /** For pictures that arrive while someone is watching: they go to the graphics card in thin strips, one a frame, so the motion never stops. */
+  let queue = Promise.resolve();
+  const gently = (path, srgb) => (queue = queue.then(async () => {
+    const image = await bitmaps.loadAsync(BASE + path).catch(() => null); if (!image) return null;
+    const { width: w, height: h } = image, t = setup(new THREE.FramebufferTexture(w, h), srgb); Object.assign(t, { flipY: false, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter }); t.needsUpdate = true; renderer.initTexture(t);
+    const tall = Math.max(64, Math.round(1.6e6 / w)), spot = new THREE.Vector2();
+    for (let y = 0; y < h; y += tall) {
+      const part = await createImageBitmap(image, 0, y, w, Math.min(tall, h - y), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }), s = new THREE.Texture(part); s.flipY = false; s.colorSpace = t.colorSpace;
+      t.generateMipmaps = y + tall >= h; renderer.copyTextureToTexture(s, t, null, spot.set(0, y)); part.close(); s.dispose(); await nextFrame();
+    }
+    image.close(); return t;
+  }).catch(() => null));
   const load = async (path, srgb, label) => { const t = await picture(`maps/${path}`, srgb); step(label); return t; };
   const maps = {};   // one shared uniform per map, so swapping in an 8K version updates everything that uses it
   const nebulae = {}, [saturnRing, milky] = await Promise.all([load('ring.png', true, 'rings'), picture(`sky/milkyway${coarse ? '-2k' : ''}.webp`, true),
@@ -89,7 +101,7 @@ export async function createScene(canvas, onProgress) {
       m.renderOrder = 2; group.add(m);
     }
     const shine = (p.tint || [0.5, 0.7, 1]).map(c => c * 1.6);
-    b.system = createMoons(b, { scene, shared, maps, picture, blankOcc, sphere: smallSphere, fine: sphere, coarse, surface: o => surface({ ...o, shine }) });
+    b.system = createMoons(b, { scene, shared, maps, picture: gently, blankOcc, sphere: smallSphere, fine: sphere, coarse, surface: o => surface({ ...o, shine }) });
     b.moons = b.system.list;
     // the orbit: a thin ellipse that is brightest just behind the planet
     const n = 720, pts = [], an = [];
@@ -121,10 +133,10 @@ export async function createScene(canvas, onProgress) {
   step('nebulae'); await nextFrame();
   const heavens = createSky(renderer, scene, { milky, nebulae, coarse }), cube = heavens.cube; scene.add(stars);
   const galaxy = createGalaxy({ renderer, coarse }), warp = { on: false, u: 0 };
-  const home = bodies.find(b => b.id === 'earth'), tools = { earth: home, shared, maps, sky: cube, bodies, picture, coarse, onScreen }, station = createStation(scene, tools), hubble = createHubble(scene, tools), voyager = createVoyager(scene, tools);
+  const home = bodies.find(b => b.id === 'earth'), tools = { earth: home, shared, maps, sky: cube, bodies, picture: gently, coarse, onScreen }, station = createStation(scene, tools), hubble = createHubble(scene, tools), voyager = createVoyager(scene, tools);
   let sats = null; createSatellites(scene, { url: `${BASE}maps/satellites.bin`, earth: home, coarse }).then(s => { sats = s; }, () => {});   // the page works without them
   const fields = createFields(scene, { shared, coarse }), sheet = createSheet(scene, bodies, shared, coarse);
-  const hole = createHole({ scene, shared, cube, coarse, sphere: smallSphere });
+  const hole = createHole({ scene, renderer, shared, cube, coarse, sphere: smallSphere });
   step('the black hole'); await nextFrame();
 
   // These only exist with ray tracing on. Left of the slider they are not drawn at all.
@@ -151,7 +163,7 @@ export async function createScene(canvas, onProgress) {
   // Adaptive resolution. Fast GPUs render up to twice the screen size and are scaled down; slow ones render below it and
   // are sharpened up. If a drop does not help, the GPU was not the bottleneck, so the size is put back.
   const top = () => (coarse ? 1 : Math.max(1, Math.min(2, Math.sqrt(8.3e6 / (W * H * dpr * dpr)))));
-  let acc = 0, frames = 0, fps = 60, bad = 0, good = 0, ceiling = 9, wait = 0, before = null;
+  let acc = 0, frames = 0, fps = 60, bad = 0, good = 0, ceiling = 9, wait = 0, hz = 60, before = null;
   const setScale = v => { scale = THREE.MathUtils.clamp(v, 0.5, top()); applyScale(); };
   function resize() {
     W = canvas.clientWidth || innerWidth; H = canvas.clientHeight || innerHeight; dpr = Math.min(devicePixelRatio || 1, 2);
@@ -159,11 +171,12 @@ export async function createScene(canvas, onProgress) {
   }
   function adapt(dt) {
     acc += dt; frames++;
-    if (acc < 1) return;
+    if (acc < 0.7) return;
     fps = frames / acc; acc = 0; frames = 0;
     if (document.hidden || wait-- > 0) return;
     if (before) { if (fps < before.fps * 1.12) { setScale(Math.min(1, before.scale)); wait = 20; } before = null; bad = 0; return; }
-    bad = fps < 45 ? bad + 1 : 0; good = fps > 56 ? good + 1 : 0;
+    // aim for smooth motion first: a fast screen gets extra sharpness only when there is speed to spare
+    hz = Math.max(hz, Math.min(fps, 240)); const quick = hz > 90; bad = fps < (quick ? 68 : 48) ? bad + 1 : 0; good = fps > (quick ? 105 : 57) ? good + 1 : 0;
     if (bad >= 2) { before = { fps, scale }; ceiling = scale; setScale(scale - (fps < 28 ? 0.35 : 0.2)); bad = 0; }
     else if (good >= 3 && scale < top() - 0.01 && scale + 0.25 < ceiling + 0.01) { setScale(scale + 0.25); good = 0; }
   }
@@ -301,11 +314,9 @@ export async function createScene(canvas, onProgress) {
     const list = bodies[i - 1]?.hi;
     if (coarse || !list || shared.uSplit.value > 0.9 || fps < 50 || renderer.capabilities.maxTextureSize < 8192) return;
     for (const name of list) {
-      const image = await bitmaps.loadAsync(`${BASE}maps/${name}-8k.webp`).catch(() => null);
-      if (!image) continue;
-      if (want !== i) { image.close(); return; }
-      const tex = setup(new THREE.Texture(image), !LINEAR.includes(name)); tex.flipY = false; tex.needsUpdate = true;
-      renderer.initTexture(tex); image.close();
+      if (want !== i) return;
+      const tex = await gently(`maps/${name}-8k.webp`, !LINEAR.includes(name)); if (!tex) continue;
+      if (want !== i) { tex.dispose(); return; }
       sharp.push({ name, tex, low: maps[name].value }); maps[name].value = tex; await nextFrame();
     }
   }
@@ -363,12 +374,24 @@ export async function createScene(canvas, onProgress) {
     renderer.setRenderTarget(null); renderer.render(post, postCam);
   }
   // the largest nebula pictures arrive quietly once everything else is running
-  if (!coarse && renderer.capabilities.maxTextureSize >= 4096) setTimeout(async () => { for (const n of NEBULA_NAMES) { const t = await picture(`sky/${n}-l.webp`, true).catch(() => null); if (t) heavens.sharpen(n, t); await nextFrame(); } }, 4000);
+  if (!coarse && renderer.capabilities.maxTextureSize >= 4096) setTimeout(async () => { for (const n of NEBULA_NAMES) { const t = await gently(`sky/${n}-l.webp`, true); if (t) heavens.sharpen(n, t); await nextFrame(); } }, 4000);
   resize();
   // build every shader now, side by side on the graphics driver's own threads, so that nothing stutters later
   step('everything'); renderer.setRenderTarget(target); await Promise.race([Promise.all([renderer.compileAsync(scene, camera), renderer.compileAsync(galaxy.scene, galaxy.camera)]).catch(() => {}), new Promise(r => setTimeout(r, 12000))]); renderer.setRenderTarget(null);
+  // Graphics cards finish building a shader only when it is first drawn. So draw every hidden thing once now, in a tiny picture nobody sees,
+  // instead of making the first visit to a place freeze.
+  {
+    const tiny = new THREE.WebGLRenderTarget(8, 8, { type: THREE.HalfFloatType, samples: 4 }), hidden = []; hole.warm();
+    for (const world of [scene, galaxy.scene]) world.traverse(o => { if (!o.visible || o.frustumCulled) { hidden.push([o, o.visible, o.frustumCulled]); o.visible = true; o.frustumCulled = false; } });
+    const parts = []; scene.traverse(o => { if (o.isMesh || o.isPoints || o.isLine) parts.push(o); }); renderer.setRenderTarget(tiny); camera.position.set(0, 30, 160); camera.lookAt(0, 0, 0); camera.updateMatrixWorld(); scene.updateMatrixWorld();
+    // a few at a time, so the loading bar keeps moving
+    const show = parts.map(o => o.layers.mask); parts.forEach(o => o.layers.set(5)); camera.layers.set(1);
+    for (let k = 0; k < parts.length; k += 24) { const some = parts.slice(k, k + 24); some.forEach(o => o.layers.set(1)); renderer.render(scene, camera); some.forEach(o => o.layers.set(5)); await nextFrame(); }
+    parts.forEach((o, k) => { o.layers.mask = show[k]; }); camera.layers.set(0); renderer.render(galaxy.scene, galaxy.camera); renderer.setRenderTarget(null); tiny.dispose();
+    for (const [o, v, c] of hidden) { o.visible = v; o.frustumCulled = c; }
+  }
   const gl = renderer.getContext(), named = gl.getExtension('WEBGL_debug_renderer_info'), raw = String(gl.getParameter(named ? named.UNMASKED_RENDERER_WEBGL : gl.RENDERER));
   const gpu = { name: (raw.match(/ANGLE \([^,]+, (.+?)(?: \(0x| Direct3D| OpenGL|, )/)?.[1] || raw).trim(), software: /swiftshader|llvmpipe|basic render|software/i.test(raw) };
-  return { gpu, sheet: sheet.amount, comets: comets.list, beside, arrive, warp, now: () => now, bodies, camera, renderer, shared, focus, trip, depart, span: i => trip.from.pos.distanceTo(pose(i, neutral, B).pos), fields: fields.state, layerAt: fields.layerAt, film, station: station.m, hubble, voyager, sats: () => sats, fade: finalU.uFade, resize, updateBodies, updateCamera, flare: p => sun.flare(p), erupt: p => sun.erupt(p), feed: () => hole.feed(), pick, project, spotAt, spinTo, render, sharpen,
+  return { gpu, sheet: sheet.amount, comets: comets.list, beside, arrive, warp, now: () => now, bodies, camera, renderer, shared, focus, trip, depart, span: i => trip.from.pos.distanceTo(pose(i, neutral, B).pos), fields: fields.state, layerAt: fields.layerAt, film, station: station.m, hubble, voyager, sats: () => sats, fade: finalU.uFade, resize, updateBodies, updateCamera, flare: p => sun.flare(p), erupt: p => sun.erupt(p), feed: news => hole.feed(news), pick, project, spotAt, spinTo, render, sharpen,
     stats: () => ({ fps: Math.round(fps), w: target.width, h: target.height, outW: Math.round(W * dpr), outH: Math.round(H * dpr), sharp: sharp.map(s => s.name) }) };
 }

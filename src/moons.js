@@ -30,7 +30,7 @@ export function createMoons(b, { scene, shared, surface, maps, picture, blankOcc
   }));
   if (!list.length) return { list, highlight() {}, watch() {}, locate() {}, update() {} };
   let last = 0, watched = null, dressed = b.id === 'earth';
-  const dress = () => { dressed = true; for (const m of big) picture(`maps/moons/${m.name.toLowerCase()}.webp`, true).then(t => { m.tex.value = t; }, () => {}); };
+  const dress = () => { dressed = true; for (const m of big) picture(`maps/moons/${m.name.toLowerCase()}.webp`, true).then(t => { if (t) m.tex.value = t; }, () => {}); };
 
   const big = list.filter(m => m.big), small = list.filter(m => !m.big);
   for (const m of big) {

@@ -18,7 +18,7 @@ addEventListener('wheel', e => { if (document.body.classList.contains('cine')) {
 const lean = { x: 0, y: 0 }, user = { yaw: 0, pitch: 0, zoom: 1 }, state = { stop: 0, s: 0, days: daysNow(), spin: daysNow(), hold: false };
 
 // Lenis smooths the scroll; GSAP's ticker is the single clock for scroll, tweens and rendering.
-const lenis = new Lenis({ autoRaf: false, lerp: calm ? 1 : 0.085, smoothWheel: !calm, wheelMultiplier: 0.9 });
+const lenis = new Lenis({ autoRaf: false, lerp: calm ? 1 : 0.075, smoothWheel: !calm, wheelMultiplier: 1, syncTouch: false });
 lenis.on('scroll', ScrollTrigger.update);
 gsap.ticker.add(t => lenis.raf(t * 1000));
 gsap.ticker.lagSmoothing(0);
@@ -45,8 +45,18 @@ $$('a[href^="#"]').forEach(a => a.addEventListener('click', e => {
 }));
 
 // Each section holds the camera still while it is read, then hands over to the next stop.
-const HOLD = 0.36;
-let current = -1;
+const HOLD = 0.14;
+let current = -1, quiet = 0, heading = 1, touching = false, gliding = false;
+addEventListener('touchstart', () => { touching = true; }, { passive: true }); addEventListener('touchend', () => { touching = false; quiet = 0; }, { passive: true });
+/** When the scroll comes to rest between two places, carry on gently to the next one instead of leaving the camera in empty space. */
+function settle(dt) {
+  if (calm || touching || films?.running || world?.trip.on || state.s === 0) { quiet = 0; if (state.s === 0) gliding = false; return; }
+  const v = lenis.velocity; if (Math.abs(v) > 0.6) { if (!gliding) heading = Math.sign(v); quiet = 0; return; }
+  if (gliding || (quiet += dt) < 0.14) return;
+  const on = state.stop + (heading > 0 ? (state.s > 0.03 ? 1 : 0) : (state.s < 0.97 ? 0 : 1)); gliding = true;
+  lenis.scrollTo(sections[on], { duration: (state.stop === STOP.all ? 4.5 : 1.5) + 1.2 * Math.abs(on - state.stop - state.s), easing: t => 1 - (1 - t) ** 3, onComplete() { gliding = false; } });
+}
+addEventListener('wheel', () => { gliding = false; quiet = 0; }, { passive: true });
 function readScroll() {
   const y = lenis.scroll;
   let i = sections.findLastIndex(s => s.offsetTop <= y + 1); if (i < 0) i = 0;
@@ -96,7 +106,7 @@ function controls(world, tags, rt, films, spark) {
   let moved = 0, pinch = 0, hoverAt = 0, lit = null;
   const zoomTo = z => gsap.to(user, { zoom: gsap.utils.clamp(0.42, 2.2, z), duration: 0.6, ease: 'power3.out', overwrite: 'auto' });
   const turn = (x, y) => { user.yaw -= x * 0.0052; user.pitch = gsap.utils.clamp(-1.2, 1.2, user.pitch + y * 0.0042); };
-  const visit = (hit, e) => { if (hit && spark) spark(e.clientX, e.clientY); if (hit?.hole) world.feed(); else if (hit?.moon) card.moon(hit.moon, user); else if (hit?.comet) { if (card.open?.comet !== hit.comet) card.comet(hit.comet); } else if (hit?.body === 0 && state.stop === 1) world.flare(hit.point); else if (hit && hit.body + 1 !== state.stop) go(hit.body + 1); else if (card.open) card.hide(); };
+  const visit = (hit, e) => { if (hit && spark) spark(e.clientX, e.clientY); if (hit?.hole) card.feed(); else if (hit?.moon) card.moon(hit.moon, user); else if (hit?.comet) { if (card.open?.comet !== hit.comet) card.comet(hit.comet); } else if (hit?.body === 0 && state.stop === 1) world.flare(hit.point); else if (hit && hit.body + 1 !== state.stop) go(hit.body + 1); else if (card.open) card.hide(); };
   addEventListener('pointerdown', e => {
     if (films.running || e.button || e.target.closest('a,button,select,label,[role=slider],.panel,#card')) return;
     pts.set(e.pointerId, { x: e.clientX, y: e.clientY }); moved = 0; v.x = v.y = 0; gsap.killTweensOf([user, v]); document.body.classList.add('dragging');
@@ -141,7 +151,7 @@ async function start() {
   const fill = $('#load-fill'), note = $('#load-note');
   world = await createScene($('#space'), (p, name) => { fill.style.transform = `scaleX(${Math.min(1, p)})`; note.textContent = `Lighting ${name}`; });
   films = createFilms(world, state, user, calm); card = createCard(world, state, calm, films, user);
-  $$('[data-comets]').forEach(b => (b.onclick = () => card.comets())); $$('[data-voyager]').forEach(b => (b.onclick = () => go(STOP.all, () => card.voyagers()))); const feed = $('#feed'); feed.onclick = () => { world.feed(); feed.textContent = 'Here it comes'; feed.disabled = true; gsap.delayedCall(13, () => { feed.textContent = 'Feed it another'; feed.disabled = false; }); }; $('#fall').onclick = () => card.fall(); $$('[data-view]').forEach(b => (b.onclick = () => go(STOP.all, () => card[b.dataset.view]()))); $('#slow').hidden = !world.gpu.software;
+  $$('[data-comets]').forEach(b => (b.onclick = () => card.comets())); $$('[data-voyager]').forEach(b => (b.onclick = () => go(STOP.all, () => card.voyagers()))); const feed = $('#feed'); feed.onclick = () => card.feed(); $('#fall').onclick = () => card.fall(); $$('[data-view]').forEach(b => (b.onclick = () => go(STOP.all, () => card[b.dataset.view]()))); $('#slow').hidden = !world.gpu.software;
   const tags = createLabels(world, state, go, card), rt = rayTracing(world, calm), statEl = $('#stats');
   fillMoons(world, card, user, films, state); controls(world, tags, rt, films, calm ? null : clickSpark('#ffdb9e')); addEventListener('resize', world.resize);
   starBorder($$('.btn')); spotlight($$('.seg, .panel, .chip, #card'));
@@ -149,7 +159,7 @@ async function start() {
   let last = performance.now(), statAt = 0, still = 0, locked = false; const eased = { yaw: user.yaw, pitch: user.pitch, zoom: user.zoom }, { look, turn } = world.film;
   const frame = () => {
     const now = performance.now(), dt = Math.min(0.1, (now - last) / 1000), k = (1 - state.s) * (1 - world.focus.k * 0.6); last = now;
-    readScroll(); advance(dt * films.rate); world.updateBodies(state.days, state.spin);
+    readScroll(); settle(dt); advance(dt * films.rate); world.updateBodies(state.days, state.spin);
     // the camera follows the hand with a little weight, the same at any frame rate, and the page stays put during a film
     const give = calm ? 1 : 1 - Math.exp(-dt * 13); eased.yaw += (user.yaw + lean.x * k - eased.yaw) * give; eased.pitch += (user.pitch + lean.y * k - eased.pitch) * give; eased.zoom += (user.zoom - eased.zoom) * give; turn.yaw += (look.yaw - turn.yaw) * give; turn.pitch += (look.pitch - turn.pitch) * give;
     if (films.running !== locked) { locked = films.running; if (locked) lenis.stop(); else lenis.start(); }

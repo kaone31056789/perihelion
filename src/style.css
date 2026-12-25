@@ -111,7 +111,7 @@ dt { font-size: 0.875rem; color: var(--color-soft); }
 #film-skip { padding: 0 1.1rem; border: 1px solid var(--color-edge); white-space: nowrap; }
 .cine #film { pointer-events: auto; touch-action: none; cursor: grab; } #film.held { cursor: grabbing; } .words, #film-photo { pointer-events: none; }
 .cine :is(header, .dock, .panel, .stage, #labels, #card, #wipe) { opacity: 0 !important; visibility: hidden !important; transition: opacity 400ms ease, visibility 400ms; }
-.cine #view::after { opacity: 0; }
+:is(.cine, .viewing) #view::after { opacity: 0; }
 
 /* Header */
 header { position: fixed; z-index: 5; inset: 0 0 auto; padding: 1.25rem var(--gut); display: flex; justify-content: space-between; align-items: center; gap: 1rem; pointer-events: none; }
